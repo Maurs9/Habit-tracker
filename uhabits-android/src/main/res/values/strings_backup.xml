@@ -34,4 +34,14 @@
     <string name="backup_picker_unavailable">No document picker is available. Enable the system Files app and try again.</string>
     <string name="backup_created">Verified local backup created.</string>
     <string name="backup_exported">Export saved.</string>
+    <string name="sync_destination_title">Sync destination</string>
+    <string name="sync_destination_summary">Keep an up-to-date copy of your data in a file in Google Drive or another app.</string>
+    <string name="sync_now_title">Sync now</string>
+    <string name="sync_status_never">Not saved yet.</string>
+    <string name="sync_status_running">Saving copy…</string>
+    <string name="sync_status_success">Last copy saved: %1$s. Uploading it is up to the app that holds the file.</string>
+    <string name="sync_status_failure">The last attempt failed. Check that the file still exists, or choose the destination again.</string>
+    <string name="sync_change">Change file</string>
+    <string name="sync_remove">Stop syncing</string>
+    <string name="sync_no_lasting_access">This app only allows temporary access to the file. Choose a destination in another app.</string>
 </resources>

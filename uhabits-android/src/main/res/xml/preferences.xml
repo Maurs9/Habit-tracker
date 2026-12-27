@@ -125,6 +125,17 @@
             android:title="@string/database">
 
         <Preference
+                android:key="syncDestination"
+                android:title="@string/sync_destination_title"
+                app:iconSpaceReserved="false" />
+
+        <Preference
+                android:key="syncNow"
+                android:title="@string/sync_now_title"
+                app:isPreferenceVisible="false"
+                app:iconSpaceReserved="false" />
+
+        <Preference
                 android:key="exportDB"
                 android:summary="@string/export_full_backup_summary"
                 android:title="@string/export_full_backup"
