@@ -62,15 +62,22 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <TextView
-                android:id="@+id/widgetPreview"
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="80dp"
-                android:gravity="center"
-                android:padding="12dp"
-                android:textColor="#ffffff"
-                android:textSize="16sp" />
+                android:background="@drawable/widget_preview_backdrop"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/widgetPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:gravity="center"
+                    android:padding="12dp"
+                    android:textColor="#ffffff"
+                    android:textSize="16sp" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/opacityLabel"
@@ -112,6 +119,13 @@
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
                 android:text="@string/hide_completed" />
+
+            <CheckBox
+                android:id="@+id/showSettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/widget_show_settings" />
         </LinearLayout>
     </ScrollView>
 

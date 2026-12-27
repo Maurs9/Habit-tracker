@@ -43,7 +43,13 @@ class PreferencesTest : BaseUnitTest() {
     @Test
     fun widgetOptionsAreIndependentAndRemovedWithTheirWidget() {
         val widgets = WidgetPreferences(storage)
-        val custom = WidgetPreferences.Options(120, rounded = false, pureBlack = true, hideCompleted = true)
+        val custom = WidgetPreferences.Options(
+            opacity = 120,
+            rounded = false,
+            pureBlack = true,
+            hideCompleted = true,
+            showSettings = false
+        )
         widgets.setOptions(1, custom)
         widgets.addWidget(1, longArrayOf(42))
         assertThat(WidgetPreferences(storage).getOptions(1), equalTo(custom))

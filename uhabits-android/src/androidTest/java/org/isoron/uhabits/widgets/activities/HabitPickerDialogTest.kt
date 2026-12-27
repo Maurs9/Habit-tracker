@@ -9,6 +9,7 @@ import android.widget.CheckBox
 import android.widget.CheckedTextView
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onData
@@ -186,13 +187,70 @@ class HabitPickerDialogTest : BaseAndroidTest() {
             }
             checkHabit(scenario, existing)
             onView(withId(R.id.toggleOptions)).perform(click())
-            scenario.onActivity { it.findViewById<CheckBox>(R.id.pureBlack).isChecked = true }
+            scenario.onActivity {
+                it.findViewById<CheckBox>(R.id.defaultOpacity).isChecked = false
+                it.findViewById<SeekBar>(R.id.widgetOpacity).progress = 90
+                it.findViewById<CheckBox>(R.id.pureBlack).isChecked = true
+                it.findViewById<CheckBox>(R.id.showSettings).isChecked = false
+            }
             scenario.recreate()
-            scenario.onActivity { assertTrue(it.findViewById<CheckBox>(R.id.pureBlack).isChecked) }
+            scenario.onActivity {
+                assertFalse(it.findViewById<CheckBox>(R.id.defaultOpacity).isChecked)
+                assertTrue(it.findViewById<SeekBar>(R.id.widgetOpacity).isEnabled)
+                assertEquals(90, it.findViewById<SeekBar>(R.id.widgetOpacity).progress)
+                assertTrue(it.findViewById<CheckBox>(R.id.pureBlack).isChecked)
+                assertFalse(it.findViewById<CheckBox>(R.id.showSettings).isChecked)
+            }
             assertFalse(appComponent.widgetPreferences.getOptions(WIDGET_ID).pureBlack)
+            assertTrue(appComponent.widgetPreferences.getOptions(WIDGET_ID).showSettings)
             onView(withId(R.id.buttonSave)).perform(click())
             assertEquals(Activity.RESULT_OK, scenario.result.resultCode)
-            assertTrue(appComponent.widgetPreferences.getOptions(WIDGET_ID).pureBlack)
+            val saved = appComponent.widgetPreferences.getOptions(WIDGET_ID)
+            assertEquals(90, saved.opacity)
+            assertTrue(saved.pureBlack)
+            assertFalse(saved.showSettings)
+        }
+    }
+
+    @Test
+    fun testInvalidSelectionWhileViewingOptionsReturnsToHabitList() {
+        val section = appComponent.sectionList.add("Morning")
+        val first = habitList.getByPosition(0)
+        val second = createHabit("Second", sectionId = section.id)
+        openPicker().use { scenario ->
+            checkHabit(scenario, first)
+            checkHabit(scenario, second)
+            onView(withId(R.id.toggleOptions)).perform(click())
+            scenario.onActivity { habitList.remove(first) }
+            onView(withId(R.id.buttonSave)).perform(click())
+            scenario.onActivity { activity ->
+                assertFalse(activity.isFinishing)
+                assertEquals(View.GONE, activity.findViewById<View>(R.id.widgetOptions).visibility)
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.habitPanel).visibility)
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.sectionShortcuts).visibility)
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.widgetPickerError).visibility)
+                assertEquals(listOf(second.id), checkedIds(activity))
+            }
+        }
+    }
+
+    @Test
+    fun testDefaultOpacityPreviewUsesOpaqueForStackedSelection() {
+        prefs.widgetOpacity = 128
+        val first = habitList.getByPosition(0)
+        val second = createHabit("Second")
+        openPicker().use { scenario ->
+            checkHabit(scenario, first)
+            onView(withId(R.id.toggleOptions)).perform(click())
+            scenario.onActivity { activity ->
+                assertEquals(128, activity.findViewById<SeekBar>(R.id.widgetOpacity).progress)
+            }
+            onView(withId(R.id.toggleOptions)).perform(click())
+            checkHabit(scenario, second)
+            onView(withId(R.id.toggleOptions)).perform(click())
+            scenario.onActivity { activity ->
+                assertEquals(255, activity.findViewById<SeekBar>(R.id.widgetOpacity).progress)
+            }
         }
     }
 

@@ -49,14 +49,16 @@ class WidgetPreferences @Inject constructor(private val storage: Preferences.Sto
         val opacity: Int = -1,
         val rounded: Boolean = true,
         val pureBlack: Boolean = false,
-        val hideCompleted: Boolean = false
+        val hideCompleted: Boolean = false,
+        val showSettings: Boolean = true
     )
 
     fun getOptions(id: Int) = Options(
         storage.getInt("widget-$id-opacity", -1),
         storage.getBoolean("widget-$id-rounded", true),
         storage.getBoolean("widget-$id-black", false),
-        storage.getBoolean("widget-$id-hide", false)
+        storage.getBoolean("widget-$id-hide", false),
+        storage.getBoolean("widget-$id-settings", true)
     )
 
     fun setOptions(id: Int, options: Options) {
@@ -64,10 +66,11 @@ class WidgetPreferences @Inject constructor(private val storage: Preferences.Sto
         storage.putBoolean("widget-$id-rounded", options.rounded)
         storage.putBoolean("widget-$id-black", options.pureBlack)
         storage.putBoolean("widget-$id-hide", options.hideCompleted)
+        storage.putBoolean("widget-$id-settings", options.showSettings)
     }
 
     fun removeWidget(id: Int) {
-        for (suffix in listOf("opacity", "rounded", "black", "hide")) {
+        for (suffix in listOf("opacity", "rounded", "black", "hide", "settings")) {
             storage.remove("widget-$id-$suffix")
         }
         val habitIdKey = getHabitIdKey(id)
