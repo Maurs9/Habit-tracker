@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.7.1] -- 2026-12-27
+
+### Added
+
+- Per-widget option to show or hide the settings button on home screen widgets.
+
+### Fixed
+
+- Restore default opaque background alpha on widget views rendered without an explicit alpha override.
+- Return to the habit list when saving from the widget settings panel if a selected habit is no longer available.
+- Preserve all draft widget options explicitly across screen rotation and match stacked widget default opacity in the preview.
+- Add a neutral backdrop behind the widget preview so it remains readable in Light, Dark, and Pure Black themes.
+- Render the all-completed widget state with the widget's appearance options and make the full widget area tappable to reopen settings.
+- Isolate widget configuration pickers into their own task and use a crisp vector settings icon with a larger touch target.
+
 ## [2.7.0] -- 2026-12-27
 
 ### Added
