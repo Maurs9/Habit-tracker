@@ -23,11 +23,34 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import org.isoron.uhabits.R
+import org.isoron.uhabits.core.preferences.WidgetPreferences
+import org.isoron.uhabits.utils.InterfaceUtils.dpToPixels
 
 class GraphWidgetView(context: Context?, val dataView: View) : HabitWidgetView(context) {
     private lateinit var title: TextView
+    private var showSettings = false
     fun setTitle(text: String?) {
         title.text = text
+    }
+
+    override fun applyOptions(options: WidgetPreferences.Options) {
+        super.applyOptions(options)
+        showSettings = options.showSettings
+        requestLayout()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        // The settings button is drawn over the widget's top end corner. A name that is
+        // too long to stay centered beside it gives up that corner only.
+        val buttonWidth = dpToPixels(context, 24f).toInt()
+        val overlaps = showSettings &&
+            title.paint.measureText(title.text.toString()) > title.measuredWidth - 2 * buttonWidth
+        val reserved = if (overlaps) buttonWidth else 0
+        if (title.paddingEnd != reserved) {
+            title.setPaddingRelative(0, 0, reserved, 0)
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
     }
 
     override val innerLayoutId: Int
