@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="72dp"
+    android:viewportWidth="120"
+    android:viewportHeight="72">
+    <!-- Target progress bars preview -->
+    <path android:fillColor="#33FFFFFF" android:pathData="M10,14 h100 v10 h-100 z M10,33 h100 v10 h-100 z M10,52 h100 v10 h-100 z" />
+    <path android:fillColor="#26A69A" android:pathData="M10,14 h84 v10 h-84 z M10,33 h62 v10 h-62 z M10,52 h96 v10 h-96 z" />
+</vector>

@@ -51,7 +51,6 @@ class StackWidget(
     }
 
     override fun getRemoteViews(width: Int, height: Int): RemoteViews {
-        val manager = AppWidgetManager.getInstance(context)
         val remoteViews =
             RemoteViews(context.packageName, StackWidgetType.getStackWidgetLayoutId(widgetType))
         val serviceIntent = Intent(context, StackWidgetService::class.java)
@@ -65,10 +64,6 @@ class StackWidget(
             StackWidgetType.getStackWidgetAdapterViewId(widgetType),
             serviceIntent
         )
-        manager.notifyAppWidgetViewDataChanged(
-            id,
-            StackWidgetType.getStackWidgetAdapterViewId(widgetType)
-        )
         remoteViews.setEmptyView(
             StackWidgetType.getStackWidgetAdapterViewId(widgetType),
             StackWidgetType.getStackWidgetEmptyViewId(widgetType)
@@ -78,5 +73,12 @@ class StackWidget(
             StackWidgetType.getPendingIntentTemplate(pendingIntentFactory, widgetType, habits)
         )
         return remoteViews
+    }
+
+    fun notifyDataChanged(manager: AppWidgetManager) {
+        manager.notifyAppWidgetViewDataChanged(
+            id,
+            StackWidgetType.getStackWidgetAdapterViewId(widgetType)
+        )
     }
 }

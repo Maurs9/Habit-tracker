@@ -99,6 +99,7 @@ class WidgetUpdater
                 widgetPrefs.getHabitIdsFromWidgetId(w).contains(modifiedHabitId)
             }
         }
+        if (modifiedWidgetIds.isEmpty()) return
 
         context.sendBroadcast(
             Intent(context, providerClass).apply {
@@ -106,6 +107,23 @@ class WidgetUpdater
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, modifiedWidgetIds.toIntArray())
             }
         )
+    }
+
+    fun updateWidget(widgetId: Int) {
+        taskRunner.execute {
+            val provider = AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId)?.provider
+            if (provider != null && provider.packageName == context.packageName) {
+                context.sendBroadcast(
+                    Intent().apply {
+                        component = provider
+                        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(widgetId))
+                    }
+                )
+            } else {
+                updateWidgets()
+            }
+        }
     }
 
     fun updateWidgets() {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="72dp"
+    android:viewportWidth="120"
+    android:viewportHeight="72">
+    <!-- History calendar grid preview -->
+    <path android:fillColor="#66BB6A" android:pathData="M8,10 h14 v14 h-14 z M28,10 h14 v14 h-14 z M68,10 h14 v14 h-14 z M88,10 h14 v14 h-14 z" />
+    <path android:fillColor="#4DFFFFFF" android:pathData="M48,10 h14 v14 h-14 z" />
+    <path android:fillColor="#66BB6A" android:pathData="M8,30 h14 v14 h-14 z M48,30 h14 v14 h-14 z M68,30 h14 v14 h-14 z" />
+    <path android:fillColor="#4DFFFFFF" android:pathData="M28,30 h14 v14 h-14 z M88,30 h14 v14 h-14 z" />
+    <path android:fillColor="#66BB6A" android:pathData="M8,50 h14 v14 h-14 z M28,50 h14 v14 h-14 z M48,50 h14 v14 h-14 z M88,50 h14 v14 h-14 z" />
+    <path android:fillColor="#4DFFFFFF" android:pathData="M68,50 h14 v14 h-14 z" />
+</vector>

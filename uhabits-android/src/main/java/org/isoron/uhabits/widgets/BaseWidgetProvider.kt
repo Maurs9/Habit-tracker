@@ -25,6 +25,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.RemoteViews
 import org.isoron.uhabits.HabitsApplication
@@ -34,19 +35,40 @@ import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.HabitNotFoundException
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.preferences.WidgetPreferences
-import org.isoron.uhabits.receivers.whenHabitsReady
+import org.isoron.uhabits.receivers.whenHabitsReadyAsync
 import org.isoron.uhabits.utils.InterfaceUtils.dpToPixels
 import java.util.ArrayList
+import java.util.concurrent.Executors
 
 abstract class BaseWidgetProvider : AppWidgetProvider() {
+    private var pendingFinish: (() -> Unit)? = null
+
     override fun onReceive(context: Context, intent: Intent) {
-        whenHabitsReady(context, intent) { super.onReceive(context, intent) }
+        whenHabitsReadyAsync(context, intent) { finish ->
+            pendingFinish = finish
+            try {
+                super.onReceive(context, intent)
+            } finally {
+                val remaining = pendingFinish
+                pendingFinish = null
+                remaining?.invoke()
+            }
+        }
+    }
+
+    private fun takePendingFinish(): (() -> Unit)? {
+        val finish = pendingFinish
+        pendingFinish = null
+        return finish
     }
 
     private lateinit var habits: HabitList
     lateinit var preferences: Preferences
         private set
     private lateinit var widgetPrefs: WidgetPreferences
+
+    protected open fun isHabitEligible(habit: Habit): Boolean = !habit.isArchived
+
     fun getDimensionsFromOptions(
         ctx: Context,
         options: Bundle
@@ -77,8 +99,11 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         options: Bundle
     ) {
         updateDependencies(context)
-        context.setTheme(R.style.WidgetTheme)
-        update(context, manager, widgetId, options)
+        val themedContext = ContextThemeWrapper(context, R.style.WidgetTheme)
+        val finish = takePendingFinish()
+        runOnWidgetWorker(finish) {
+            update(themedContext, manager, widgetId, options)
+        }
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
@@ -92,17 +117,22 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         widgetIds: IntArray
     ) {
         updateDependencies(context)
-        context.setTheme(R.style.WidgetTheme)
-        Thread {
-            Looper.prepare()
-            for (id in widgetIds) update(context, manager, id)
-        }.start()
+        val themedContext = ContextThemeWrapper(context, R.style.WidgetTheme)
+        val finish = takePendingFinish()
+        runOnWidgetWorker(finish) {
+            for (id in widgetIds) update(themedContext, manager, id)
+        }
     }
 
-    private fun getHabitsFromWidgetId(widgetId: Int): List<Habit> {
-        val selectedIds = widgetPrefs.getHabitIdsFromWidgetId(widgetId)
+    private fun resolveWidgetHabitIds(widgetId: Int): LongArray {
+        val saved = widgetPrefs.getHabitIdsFromWidgetId(widgetId)
+        if (saved.isNotEmpty()) return saved
+        val defaultId = pickDefaultHabitId(habits, ::isHabitEligible) ?: return longArrayOf()
+        return longArrayOf(defaultId).also { widgetPrefs.addWidget(widgetId, it) }
+    }
+
+    private fun getHabitsFromIds(selectedIds: LongArray, hideCompleted: Boolean): List<Habit> {
         val selectedHabits = ArrayList<Habit>(selectedIds.size)
-        val hideCompleted = widgetPrefs.getOptions(widgetId).hideCompleted
         for (id in selectedIds) {
             val h = habits.getById(id) ?: throw HabitNotFoundException()
             if (!hideCompleted || !h.isCompletedToday()) selectedHabits.add(h)
@@ -138,12 +168,28 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
     ) {
         try {
             val widgetOptions = widgetPrefs.getOptions(widgetId)
-            val visibleHabits = getHabitsFromWidgetId(widgetId)
-            val widget = if (visibleHabits.isEmpty() && widgetOptions.hideCompleted) {
-                val stacked = widgetPrefs.getHabitIdsFromWidgetId(widgetId).size > 1
-                CompletedWidget(context, manager, widgetId, stacked)
+            val selectedIds = resolveWidgetHabitIds(widgetId)
+            val widget = if (selectedIds.isEmpty()) {
+                CompletedWidget(
+                    context,
+                    manager,
+                    widgetId,
+                    stacked = false,
+                    messageRes = R.string.widget_tap_to_configure
+                )
             } else {
-                buildWidget(context, widgetId, visibleHabits)
+                val visibleHabits = getHabitsFromIds(selectedIds, widgetOptions.hideCompleted)
+                if (visibleHabits.isEmpty() && widgetOptions.hideCompleted) {
+                    CompletedWidget(
+                        context,
+                        manager,
+                        widgetId,
+                        stacked = selectedIds.size > 1,
+                        messageRes = R.string.no_habits_left_to_do
+                    )
+                } else {
+                    buildWidget(context, widgetId, visibleHabits)
+                }
             }
             widget.setDimensions(getDimensionsFromOptions(context, options))
             updateAppWidget(manager, widget)
@@ -161,6 +207,26 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private val widgetExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "widget-renderer").apply { isDaemon = true }
+        }
+
+        private fun runOnWidgetWorker(finish: (() -> Unit)?, block: () -> Unit) {
+            widgetExecutor.execute {
+                try {
+                    if (Looper.myLooper() == null) Looper.prepare()
+                    block()
+                } finally {
+                    finish?.invoke()
+                }
+            }
+        }
+
+        internal fun pickDefaultHabitId(
+            habits: Iterable<Habit>,
+            isEligible: (Habit) -> Boolean
+        ): Long? = habits.firstOrNull { isEligible(it) && it.id != null }?.id
+
         internal fun createSettingsIntent(
             context: Context,
             manager: AppWidgetManager,
@@ -204,10 +270,17 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
             manager: AppWidgetManager,
             widget: BaseWidget
         ) {
-            val landscape = widget.landscapeRemoteViews
-            val portrait = widget.portraitRemoteViews
             val showSettings = (widget.context.applicationContext as HabitsApplication)
                 .component.widgetPreferences.getOptions(widget.id).showSettings
+            if (widget is StackWidget) {
+                val views = widget.portraitRemoteViews
+                if (showSettings) enableSettings(widget.context, manager, widget.id, views)
+                manager.updateAppWidget(widget.id, views)
+                widget.notifyDataChanged(manager)
+                return
+            }
+            val landscape = widget.landscapeRemoteViews
+            val portrait = widget.portraitRemoteViews
             if (showSettings) {
                 enableSettings(widget.context, manager, widget.id, landscape)
                 enableSettings(widget.context, manager, widget.id, portrait)

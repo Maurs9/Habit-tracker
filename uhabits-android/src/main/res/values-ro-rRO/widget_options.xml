@@ -4,4 +4,11 @@
     <string name="widget_default_opacity">Folosește opacitatea implicită</string>
     <string name="widget_preview">Previzualizare widget</string>
     <string name="widget_show_settings">Afișează butonul de setări</string>
+    <string name="widget_tap_to_configure">Atinge pentru a alege obiceiuri</string>
+    <string name="widget_desc_checkmark">Bifează obiceiurile direct de pe ecranul principal</string>
+    <string name="widget_desc_history">Vezi calendarul completărilor</string>
+    <string name="widget_desc_score">Urmărește evoluția scorului în timp</string>
+    <string name="widget_desc_streaks">Vezi cele mai lungi serii</string>
+    <string name="widget_desc_frequency">Vezi zilele în care completezi cel mai des</string>
+    <string name="widget_desc_target">Urmărește progresul către țintele numerice</string>
 </resources>

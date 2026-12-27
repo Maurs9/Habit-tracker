@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="72dp"
+    android:viewportWidth="120"
+    android:viewportHeight="72">
+    <!-- Weekday frequency dot matrix preview -->
+    <path android:fillColor="#AB47BC" android:pathData="M20,18 a6,6 0 1,0 0,12 a6,6 0 1,0 0,-12 z M46,16 a8,8 0 1,0 0,16 a8,8 0 1,0 0,-16 z M74,19 a5,5 0 1,0 0,10 a5,5 0 1,0 0,-10 z M100,17 a7,7 0 1,0 0,14 a7,7 0 1,0 0,-14 z" />
+    <path android:fillColor="#CE93D8" android:pathData="M20,44 a7,7 0 1,0 0,14 a7,7 0 1,0 0,-14 z M46,47 a4,4 0 1,0 0,8 a4,4 0 1,0 0,-8 z M74,43 a8,8 0 1,0 0,16 a8,8 0 1,0 0,-16 z M100,45 a6,6 0 1,0 0,12 a6,6 0 1,0 0,-12 z" />
+</vector>
