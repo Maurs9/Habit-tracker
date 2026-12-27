@@ -102,7 +102,8 @@ open class HabitPickerDialog : HabitsActivity() {
             choiceMode = ListView.CHOICE_MODE_MULTIPLE
             // Restore our stable ids, not ListView's saved adapter positions.
             isSaveEnabled = false
-            emptyView = findViewById<TextView>(R.id.message).apply { setText(getEmptyMessage()) }
+            // Qualified: inside with(listView), findViewById would only search the list.
+            emptyView = this@HabitPickerDialog.findViewById<TextView>(R.id.message).apply { setText(getEmptyMessage()) }
             setOnItemClickListener { _, _, position, _ ->
                 val id = habitIds[position]
                 if (isItemChecked(position)) checkedIds.add(id) else checkedIds.remove(id)
