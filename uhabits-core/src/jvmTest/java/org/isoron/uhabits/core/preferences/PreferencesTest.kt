@@ -40,6 +40,19 @@ class PreferencesTest : BaseUnitTest() {
     private var listener: Preferences.Listener = mock()
     private lateinit var storage: PropertiesStorage
 
+    @Test
+    fun widgetOptionsAreIndependentAndRemovedWithTheirWidget() {
+        val widgets = WidgetPreferences(storage)
+        val custom = WidgetPreferences.Options(120, rounded = false, pureBlack = true, hideCompleted = true)
+        widgets.setOptions(1, custom)
+        widgets.addWidget(1, longArrayOf(42))
+        assertThat(WidgetPreferences(storage).getOptions(1), equalTo(custom))
+        assertThat(widgets.getOptions(2), equalTo(WidgetPreferences.Options()))
+        widgets.removeWidget(1)
+        assertThat(widgets.getOptions(1), equalTo(WidgetPreferences.Options()))
+        assertTrue(widgets.getHabitIdsFromWidgetId(1).isEmpty())
+    }
+
     @Before
     @Throws(Exception::class)
     override fun setUp() {

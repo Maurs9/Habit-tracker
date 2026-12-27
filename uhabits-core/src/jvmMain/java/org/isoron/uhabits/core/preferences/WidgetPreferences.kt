@@ -45,7 +45,31 @@ class WidgetPreferences @Inject constructor(private val storage: Preferences.Sto
         }
     }
 
+    data class Options(
+        val opacity: Int = -1,
+        val rounded: Boolean = true,
+        val pureBlack: Boolean = false,
+        val hideCompleted: Boolean = false
+    )
+
+    fun getOptions(id: Int) = Options(
+        storage.getInt("widget-$id-opacity", -1),
+        storage.getBoolean("widget-$id-rounded", true),
+        storage.getBoolean("widget-$id-black", false),
+        storage.getBoolean("widget-$id-hide", false)
+    )
+
+    fun setOptions(id: Int, options: Options) {
+        storage.putInt("widget-$id-opacity", options.opacity)
+        storage.putBoolean("widget-$id-rounded", options.rounded)
+        storage.putBoolean("widget-$id-black", options.pureBlack)
+        storage.putBoolean("widget-$id-hide", options.hideCompleted)
+    }
+
     fun removeWidget(id: Int) {
+        for (suffix in listOf("opacity", "rounded", "black", "hide")) {
+            storage.remove("widget-$id-$suffix")
+        }
         val habitIdKey = getHabitIdKey(id)
         storage.remove(habitIdKey)
     }

@@ -24,14 +24,95 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:accessibilityHeading="true"
-        android:padding="16dp"
-        android:text="@string/widget_pick_habits"
-        android:textAppearance="?android:attr/textAppearanceLarge"
-        android:textColor="?attr/contrast100" />
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/pickerTitle"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:padding="12dp"
+            android:text="@string/widget_pick_habits"
+            android:textAppearance="?android:attr/textAppearanceLarge"
+            android:textColor="?attr/contrast100" />
+
+        <Button
+            android:id="@+id/toggleOptions"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/settings" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/widgetOptions"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/widgetPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="80dp"
+                android:gravity="center"
+                android:padding="12dp"
+                android:textColor="#ffffff"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/opacityLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="12dp"
+                android:labelFor="@id/widgetOpacity" />
+
+            <SeekBar
+                android:id="@+id/widgetOpacity"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:max="255" />
+
+            <CheckBox
+                android:id="@+id/defaultOpacity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/widget_default_opacity" />
+
+            <CheckBox
+                android:id="@+id/rounded"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/widget_rounded" />
+
+            <CheckBox
+                android:id="@+id/pureBlack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/widget_black" />
+
+            <CheckBox
+                android:id="@+id/hideCompleted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/hide_completed" />
+        </LinearLayout>
+    </ScrollView>
 
     <HorizontalScrollView
         android:id="@+id/sectionShortcuts"
@@ -49,6 +130,7 @@
     </HorizontalScrollView>
 
     <FrameLayout
+        android:id="@+id/habitPanel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">

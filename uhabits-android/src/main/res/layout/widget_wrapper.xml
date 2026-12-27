@@ -47,4 +47,5 @@
     </FrameLayout>
 
 
+    <include layout="@layout/widget_settings_button" />
 </RelativeLayout>
