@@ -29,6 +29,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import org.isoron.uhabits.R
+import org.isoron.uhabits.core.preferences.WidgetPreferences
 import org.isoron.uhabits.utils.InterfaceUtils.dpToPixels
 import org.isoron.uhabits.utils.StyledResources
 import java.util.Arrays
@@ -41,6 +42,17 @@ abstract class HabitWidgetView : FrameLayout {
     private var shadowAlpha = 0
     private var res: StyledResources? = null
     private var backgroundAlpha = 0
+    protected val fillAlpha get() = backgroundAlpha
+    private var rounded = true
+    private var pureBlack = false
+    protected val cardColor: Int
+        get() = if (pureBlack) Color.BLACK else res!!.getColor(R.attr.cardBgColor)
+
+    fun applyOptions(options: WidgetPreferences.Options) {
+        rounded = options.rounded
+        pureBlack = options.pureBlack
+        rebuildBackground()
+    }
 
     constructor(context: Context?) : super(context!!) {
         init()
@@ -69,7 +81,7 @@ abstract class HabitWidgetView : FrameLayout {
         val shadowRadius = dpToPixels(context, 2f).toInt()
         val shadowOffset = dpToPixels(context, 1f).toInt()
         val shadowColor = Color.argb(shadowAlpha, 0, 0, 0)
-        val cornerRadius = dpToPixels(context, 18f)
+        val cornerRadius = if (rounded) dpToPixels(context, 18f) else 0f
         val radii = FloatArray(8)
         Arrays.fill(radii, cornerRadius)
         val shape = RoundRectShape(radii, null, null)
@@ -90,7 +102,7 @@ abstract class HabitWidgetView : FrameLayout {
             shadowOffset.toFloat(),
             shadowColor
         )
-        backgroundPaint?.color = res!!.getColor(R.attr.cardBgColor)
+        backgroundPaint?.color = cardColor
         backgroundPaint?.alpha = backgroundAlpha
         frame = findViewById<View>(R.id.frame) as ViewGroup
         if (frame != null) frame!!.background = background

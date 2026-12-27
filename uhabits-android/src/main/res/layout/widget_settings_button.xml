@@ -1,0 +1,13 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetSettings"
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:layout_alignParentEnd="true"
+    android:layout_gravity="top|end"
+    android:background="@drawable/widget_settings_background"
+    android:contentDescription="@string/settings"
+    android:gravity="center"
+    android:text="⚙︎"
+    android:textColor="#ffffff"
+    android:textSize="16dp"
+    android:visibility="gone" />

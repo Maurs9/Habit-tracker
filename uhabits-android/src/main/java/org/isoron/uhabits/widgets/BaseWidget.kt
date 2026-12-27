@@ -32,10 +32,11 @@ import org.isoron.uhabits.core.commands.CommandRunner
 import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.preferences.WidgetPreferences
 import org.isoron.uhabits.intents.PendingIntentFactory
+import org.isoron.uhabits.widgets.views.HabitWidgetView
 import kotlin.math.max
 
 abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolean) {
-    private val widgetPrefs: WidgetPreferences
+    private val widgetPrefs: WidgetPreferences = (context.applicationContext as HabitsApplication).component.widgetPreferences
     protected val prefs: Preferences
     protected val pendingIntentFactory: PendingIntentFactory
     protected val commandRunner: CommandRunner
@@ -115,6 +116,7 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
 
     protected open fun getRemoteViews(width: Int, height: Int): RemoteViews {
         val view = buildView()!!
+        if (view is HabitWidgetView) view.applyOptions(options)
         measureView(view, width, height)
         refreshData(view)
         if (view.isLayoutRequested) measureView(view, width, height)
@@ -146,18 +148,17 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
     }
 
+    private val options by lazy { widgetPrefs.getOptions(id) }
+
     protected val preferedBackgroundAlpha: Int
-        get() {
-            return if (stacked) {
-                255
-            } else {
-                prefs.widgetOpacity
-            }
+        get() = when {
+            options.opacity >= 0 -> options.opacity
+            stacked -> 255
+            else -> prefs.widgetOpacity
         }
 
     init {
         val app = context.applicationContext as HabitsApplication
-        widgetPrefs = app.component.widgetPreferences
         prefs = app.component.preferences
         commandRunner = app.component.commandRunner
         pendingIntentFactory = app.component.pendingIntentFactory

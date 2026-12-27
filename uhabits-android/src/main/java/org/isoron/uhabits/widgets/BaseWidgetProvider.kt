@@ -18,12 +18,14 @@
  */
 package org.isoron.uhabits.widgets
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
+import android.view.View
 import android.widget.RemoteViews
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
@@ -74,31 +76,14 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         widgetId: Int,
         options: Bundle
     ) {
-        try {
-            updateDependencies(context)
-            context.setTheme(R.style.WidgetTheme)
-            val widget = getWidgetFromId(context, widgetId)
-            val dims = getDimensionsFromOptions(context, options)
-            widget.setDimensions(dims)
-            updateAppWidget(manager, widget)
-        } catch (e: RuntimeException) {
-            drawErrorWidget(context, manager, widgetId, e)
-            e.printStackTrace()
-        }
+        updateDependencies(context)
+        context.setTheme(R.style.WidgetTheme)
+        update(context, manager, widgetId, options)
     }
 
-    override fun onDeleted(context: Context?, ids: IntArray?) {
-        if (context == null) throw RuntimeException("context is null")
-        if (ids == null) throw RuntimeException("ids is null")
+    override fun onDeleted(context: Context, ids: IntArray) {
         updateDependencies(context)
-        for (id in ids) {
-            try {
-                val widget = getWidgetFromId(context, id)
-                widget.delete()
-            } catch (e: HabitNotFoundException) {
-                e.printStackTrace()
-            }
-        }
+        ids.forEach(widgetPrefs::removeWidget)
     }
 
     override fun onUpdate(
@@ -114,20 +99,18 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         }.start()
     }
 
-    protected fun getHabitsFromWidgetId(widgetId: Int): List<Habit> {
+    private fun getHabitsFromWidgetId(widgetId: Int): List<Habit> {
         val selectedIds = widgetPrefs.getHabitIdsFromWidgetId(widgetId)
         val selectedHabits = ArrayList<Habit>(selectedIds.size)
+        val hideCompleted = widgetPrefs.getOptions(widgetId).hideCompleted
         for (id in selectedIds) {
             val h = habits.getById(id) ?: throw HabitNotFoundException()
-            selectedHabits.add(h)
+            if (!hideCompleted || !h.isCompletedToday()) selectedHabits.add(h)
         }
         return selectedHabits
     }
 
-    protected abstract fun getWidgetFromId(
-        context: Context,
-        id: Int
-    ): BaseWidget
+    protected abstract fun buildWidget(context: Context, id: Int, habits: List<Habit>): BaseWidget
 
     private fun drawErrorWidget(
         context: Context,
@@ -143,17 +126,26 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
                 context.getString(R.string.habit_not_found)
             )
         }
+        enableSettings(context, manager, widgetId, errorView, R.id.label)
         manager.updateAppWidget(widgetId, errorView)
     }
 
     private fun update(
         context: Context,
         manager: AppWidgetManager,
-        widgetId: Int
+        widgetId: Int,
+        options: Bundle = manager.getAppWidgetOptions(widgetId)
     ) {
         try {
-            val widget = getWidgetFromId(context, widgetId)
-            val options = manager.getAppWidgetOptions(widgetId)
+            val visibleHabits = getHabitsFromWidgetId(widgetId)
+            if (visibleHabits.isEmpty() && widgetPrefs.getOptions(widgetId).hideCompleted) {
+                val done = RemoteViews(context.packageName, R.layout.widget_error)
+                done.setTextViewText(R.id.label, context.getString(R.string.no_habits_left_to_do) + " ⚙")
+                enableSettings(context, manager, widgetId, done, R.id.label)
+                manager.updateAppWidget(widgetId, done)
+                return
+            }
+            val widget = buildWidget(context, widgetId, visibleHabits)
             widget.setDimensions(getDimensionsFromOptions(context, options))
             updateAppWidget(manager, widget)
         } catch (e: RuntimeException) {
@@ -170,12 +162,30 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private fun enableSettings(
+            context: Context,
+            manager: AppWidgetManager,
+            id: Int,
+            views: RemoteViews,
+            target: Int = R.id.widgetSettings
+        ) {
+            val picker = manager.getAppWidgetInfo(id)?.configure ?: return
+            if (picker.packageName != context.packageName) return
+            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                .setComponent(picker)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            views.setViewVisibility(target, View.VISIBLE)
+            views.setOnClickPendingIntent(target, PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE))
+        }
+
         fun updateAppWidget(
             manager: AppWidgetManager,
             widget: BaseWidget
         ) {
             val landscape = widget.landscapeRemoteViews
             val portrait = widget.portraitRemoteViews
+            enableSettings(widget.context, manager, widget.id, landscape)
+            enableSettings(widget.context, manager, widget.id, portrait)
             val views = RemoteViews(landscape, portrait)
             manager.updateAppWidget(widget.id, views)
         }

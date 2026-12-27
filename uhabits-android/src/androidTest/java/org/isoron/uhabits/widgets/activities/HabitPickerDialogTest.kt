@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID
 import android.content.Intent
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.CheckedTextView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -168,6 +169,30 @@ class HabitPickerDialogTest : BaseAndroidTest() {
                 assertEquals(View.GONE, activity.findViewById<View>(R.id.sectionShortcuts).visibility)
                 assertEquals(ListView.CHOICE_MODE_MULTIPLE, activity.findViewById<ListView>(R.id.listView).choiceMode)
             }
+        }
+    }
+
+    @Test
+    fun testReconfigureRestoresSelectionAndKeepsEmptyDraftOnRotation() {
+        val existing = habitList.getByPosition(0)
+        appComponent.widgetPreferences.addWidget(WIDGET_ID, longArrayOf(existing.id!!))
+        openPicker().use { scenario ->
+            scenario.onActivity { assertEquals(listOf(existing.id), checkedIds(it)) }
+            checkHabit(scenario, existing)
+            scenario.recreate()
+            scenario.onActivity {
+                assertTrue(checkedIds(it).isEmpty())
+                assertFalse(it.findViewById<Button>(R.id.buttonSave).isEnabled)
+            }
+            checkHabit(scenario, existing)
+            onView(withId(R.id.toggleOptions)).perform(click())
+            scenario.onActivity { it.findViewById<CheckBox>(R.id.pureBlack).isChecked = true }
+            scenario.recreate()
+            scenario.onActivity { assertTrue(it.findViewById<CheckBox>(R.id.pureBlack).isChecked) }
+            assertFalse(appComponent.widgetPreferences.getOptions(WIDGET_ID).pureBlack)
+            onView(withId(R.id.buttonSave)).perform(click())
+            assertEquals(Activity.RESULT_OK, scenario.result.resultCode)
+            assertTrue(appComponent.widgetPreferences.getOptions(WIDGET_ID).pureBlack)
         }
     }
 

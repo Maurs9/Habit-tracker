@@ -19,10 +19,10 @@
 package org.isoron.uhabits.widgets
 
 import android.content.Context
+import org.isoron.uhabits.core.models.Habit
 
 class CheckmarkWidgetProvider : BaseWidgetProvider() {
-    override fun getWidgetFromId(context: Context, id: Int): BaseWidget {
-        val habits = getHabitsFromWidgetId(id)
+    override fun buildWidget(context: Context, id: Int, habits: List<Habit>): BaseWidget {
         return if (habits.size == 1) {
             CheckmarkWidget(context, id, habits[0])
         } else {

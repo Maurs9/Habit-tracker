@@ -74,14 +74,15 @@ class CheckmarkWidgetView : HabitWidgetView {
                 bgColor = activeColor
                 fgColor = contrastingTextColor(bgColor)
                 backgroundPaint!!.color = bgColor
+                backgroundPaint!!.alpha = fillAlpha
                 frame!!.setBackgroundDrawable(background)
             }
             NO, UNKNOWN -> {
-                bgColor = res.getColor(R.attr.cardBgColor)
+                bgColor = cardColor
                 fgColor = res.getColor(R.attr.contrast60)
             }
             else -> {
-                bgColor = res.getColor(R.attr.cardBgColor)
+                bgColor = cardColor
                 fgColor = res.getColor(R.attr.contrast60)
             }
         }
