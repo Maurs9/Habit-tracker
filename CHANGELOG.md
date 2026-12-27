@@ -1,10 +1,17 @@
 # Changelog
 
-## Unreleased
+## [2.7.0] -- 2026-12-27
 
 ### Added
 
 - Keep a copy of the database up to date in a file chosen with the system picker, such as one in Google Drive. See [docs/SYNC.md](docs/SYNC.md).
+- Edit existing home screen widgets, with per-widget opacity, rounded corners, black background and hiding of completed habits.
+
+### Fixed
+
+- Stop the widget habit picker from crashing when it opens, which made it impossible to add a widget.
+
+## Earlier releases, up to 2.6.0
 
 ### Fixed
 
