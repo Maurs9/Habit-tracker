@@ -10,6 +10,7 @@
 ### Fixed
 
 - Stop the widget habit picker from crashing when it opens, which made it impossible to add a widget.
+- Make the Settings and Cancel buttons of the widget habit picker readable in the light theme.
 
 ## Earlier releases, up to 2.6.0
 
