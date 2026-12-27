@@ -30,6 +30,8 @@ import org.isoron.uhabits.core.reminders.ReminderScheduler
 import org.isoron.uhabits.core.tasks.StartupCoordinator
 import org.isoron.uhabits.core.ui.NotificationTray
 import org.isoron.uhabits.core.utils.DateUtils.Companion.setStartDayOffset
+import org.isoron.uhabits.database.DatabaseSync
+import org.isoron.uhabits.database.SyncTrigger
 import org.isoron.uhabits.inject.AppContextModule
 import org.isoron.uhabits.inject.DaggerHabitsApplicationComponent
 import org.isoron.uhabits.inject.HabitsApplicationComponent
@@ -51,11 +53,13 @@ class HabitsApplication : Application() {
     lateinit var startup: StartupCoordinator
         private set
     private var listenersStarted = false
+    private val syncTrigger = SyncTrigger { DatabaseSync.request(this) }
 
     override fun onCreate() {
         super.onCreate()
         context = this
         BaseExceptionHandler.install(this)
+        registerActivityLifecycleCallbacks(syncTrigger)
 
         if (isTestMode()) {
             val db = DatabaseUtils.getDatabaseFile(context)
@@ -134,6 +138,7 @@ class HabitsApplication : Application() {
             widgetUpdater.startListening()
             reminderScheduler.startListening()
             notificationTray.startListening()
+            appComponent.commandRunner.addListener(syncTrigger)
             widgetUpdater.scheduleStartDayWidgetUpdate()
             appComponent.taskRunner.execute {
                 reminderScheduler.scheduleAll()
@@ -144,6 +149,7 @@ class HabitsApplication : Application() {
             widgetUpdater.stopListening()
             reminderScheduler.stopListening()
             notificationTray.stopListening()
+            appComponent.commandRunner.removeListener(syncTrigger)
             throw e
         }
     }
@@ -153,6 +159,7 @@ class HabitsApplication : Application() {
             reminderScheduler.stopListening()
             widgetUpdater.stopListening()
             notificationTray.stopListening()
+            component.commandRunner.removeListener(syncTrigger)
         }
         super.onTerminate()
     }

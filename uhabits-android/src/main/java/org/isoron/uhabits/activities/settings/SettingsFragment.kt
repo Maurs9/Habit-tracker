@@ -42,6 +42,8 @@ import org.isoron.uhabits.core.preferences.Preferences
 import org.isoron.uhabits.core.ui.NotificationTray
 import org.isoron.uhabits.core.utils.DateUtils.Companion.getLongWeekdayNames
 import org.isoron.uhabits.database.BackupStatus
+import org.isoron.uhabits.database.DatabaseSync
+import org.isoron.uhabits.database.SyncDestination
 import org.isoron.uhabits.notifications.AndroidNotificationTray.Companion.createAndroidNotificationChannel
 import org.isoron.uhabits.notifications.RingtoneManager
 import org.isoron.uhabits.utils.StyledResources
@@ -61,6 +63,12 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
     private var previewDialog: AlertDialog? = null
     private var errorDialog: AlertDialog? = null
     private var localBackupsDialog: AlertDialog? = null
+    private var syncDialog: AlertDialog? = null
+    private lateinit var syncDestination: SyncDestination
+    private val syncListener = OnSharedPreferenceChangeListener { _, _ -> updateSyncStatus() }
+    private val chooseSyncDocument = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { if (it != null) useSyncDocument(it) }
     private val importDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) backupModel.importDocument(it)
     }
@@ -90,6 +98,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
             widgetUpdater = appContext.component.widgetUpdater
         }
         backupModel = ViewModelProvider(this)[BackupViewModel::class.java]
+        syncDestination = SyncDestination(requireContext().applicationContext)
         requirePreference<Preference>("exportDB").summary = getString(R.string.backup_database_summary)
         requirePreference<Preference>("importData").summary = getString(R.string.backup_import_summary)
         val category = requirePreference<PreferenceCategory>("databaseCategory")
@@ -119,6 +128,7 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
     override fun onPause() {
         sharedPrefs!!.unregisterOnSharedPreferenceChangeListener(this)
+        syncDestination.stopObserving(syncListener)
         super.onPause()
     }
 
@@ -229,6 +239,8 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         errorDialog = null
         localBackupsDialog?.dismiss()
         localBackupsDialog = null
+        syncDialog?.dismiss()
+        syncDialog = null
         super.onDestroyView()
     }
 
@@ -267,6 +279,15 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
                 backupModel.showLocalBackups()
                 return true
             }
+            "syncDestination" -> {
+                if (syncDestination.uri == null) pickSyncDocument() else showSyncOptions()
+                return true
+            }
+            "syncNow" -> {
+                preference.summary = getString(R.string.sync_status_running)
+                DatabaseSync.request(requireContext(), force = true)
+                return true
+            }
             "reminderSound" -> {
                 showRingtonePicker()
                 return true
@@ -299,6 +320,8 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         }
         updateWeekdayPreference()
         updateBackupStatus()
+        syncDestination.observe(syncListener)
+        updateSyncStatus()
 
         requirePreference<Preference>("reminderSound").isVisible = false
     }
@@ -322,6 +345,64 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
         val state = backupModel.state.value
         if (state is BackupViewModel.State.Busy) {
             requirePreference<Preference>("backupStatus").summary = getString(state.message)
+        }
+    }
+
+    private fun pickSyncDocument() {
+        try {
+            chooseSyncDocument.launch(SYNC_FILENAME)
+        } catch (e: RuntimeException) {
+            Log.e("SettingsFragment", "Could not launch document picker", e)
+            backupModel.documentPickerFailed()
+        }
+    }
+
+    private fun useSyncDocument(document: Uri) {
+        try {
+            syncDestination.choose(document)
+        } catch (e: SecurityException) {
+            Log.e("SettingsFragment", "No lasting access to the sync destination", e)
+            syncDialog = AlertDialog.Builder(requireContext())
+                .setTitle(R.string.backup_action_failed)
+                .setMessage(R.string.sync_no_lasting_access)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        DatabaseSync.request(requireContext(), force = true)
+    }
+
+    private fun showSyncOptions() {
+        syncDialog = AlertDialog.Builder(requireContext())
+            .setTitle(R.string.sync_destination_title)
+            .setMessage(syncDestination.name)
+            .setPositiveButton(R.string.sync_change) { _, _ -> pickSyncDocument() }
+            .setNegativeButton(R.string.sync_remove) { _, _ ->
+                syncDestination.clear()
+                updateSyncStatus()
+            }
+            .setNeutralButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun updateSyncStatus() {
+        requirePreference<Preference>("syncDestination").summary =
+            syncDestination.name ?: getString(R.string.sync_destination_summary)
+        val syncNow = requirePreference<Preference>("syncNow")
+        syncNow.isVisible = syncDestination.uri != null
+        val lastSuccess = if (syncDestination.lastSuccess == 0L) {
+            getString(R.string.sync_status_never)
+        } else {
+            getString(
+                R.string.sync_status_success,
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                    .format(Date(syncDestination.lastSuccess))
+            )
+        }
+        syncNow.summary = if (syncDestination.lastFailure > 0) {
+            lastSuccess + "\n" + getString(R.string.sync_status_failure)
+        } else {
+            lastSuccess
         }
     }
 
@@ -399,5 +480,6 @@ class SettingsFragment : PreferenceFragmentCompat(), OnSharedPreferenceChangeLis
 
     companion object {
         private const val RINGTONE_REQUEST_CODE = 1
+        private const val SYNC_FILENAME = "uhabits-latest.db"
     }
 }

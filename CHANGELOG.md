@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Keep a copy of the database up to date in a file chosen with the system picker, such as one in Google Drive. See [docs/SYNC.md](docs/SYNC.md).
+
 ### Fixed
 
 - Remap habit colors saved by version 2.3.1 onto the 52-slot palette by hue family and tone (database version 30). Databases that already use a new slot are left unchanged.
