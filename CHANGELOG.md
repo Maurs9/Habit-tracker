@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.7.2] -- 2026-12-27
+
+### Added
+
+- Place home screen widgets immediately on Android 12+ (`configuration_optional`), auto-selecting the first eligible active habit (or showing a tap-to-configure card when none exist yet).
+- Lightweight XML widget previews (`previewLayout`), cell size metadata, and English/Romanian descriptions for faster loading in the launcher widget picker.
+
+### Fixed
+
+- Skip empty widget update broadcasts and update only the edited widget when saving from the picker.
+- Move widget resize rendering off the main thread onto a shared background worker backed by `goAsync()`.
+- Render stacked widgets once per update, apply `WidgetTheme` in `StackWidgetService`, and handle deleted habits gracefully.
+- Fix section shortcut button contrast in the widget habit picker and raise cold-start habit initialization thread priority.
+
 ## [2.7.1] -- 2026-12-27
 
 ### Added
