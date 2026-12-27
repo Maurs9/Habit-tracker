@@ -42,10 +42,6 @@ abstract class BaseWidget(val context: Context, val id: Int, val stacked: Boolea
     protected val commandRunner: CommandRunner
     private var dimensions: WidgetDimensions
 
-    fun delete() {
-        widgetPrefs.removeWidget(id)
-    }
-
     val landscapeRemoteViews: RemoteViews
         get() = getRemoteViews(
             dimensions.landscapeWidth,

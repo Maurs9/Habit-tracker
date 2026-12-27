@@ -41,7 +41,7 @@ abstract class HabitWidgetView : FrameLayout {
     protected var frame: ViewGroup? = null
     private var shadowAlpha = 0
     private var res: StyledResources? = null
-    private var backgroundAlpha = 0
+    private var backgroundAlpha = 255
     protected val fillAlpha get() = backgroundAlpha
     private var rounded = true
     private var pureBlack = false

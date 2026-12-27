@@ -69,6 +69,8 @@ open class HabitPickerDialog : HabitsActivity() {
     private lateinit var rounded: CheckBox
     private lateinit var pureBlack: CheckBox
     private lateinit var hideCompleted: CheckBox
+    private lateinit var showSettings: CheckBox
+    private var globalOpacity = 255
     private var showingOptions = false
     private var selectionChanged = false
 
@@ -113,29 +115,55 @@ open class HabitPickerDialog : HabitsActivity() {
         saveButton.setOnClickListener { confirm(habitIds.filter { it in checkedIds }) }
         findViewById<Button>(R.id.buttonCancel).setOnClickListener { finish() }
         refreshHabits()
-        setupOptions(component.preferences.widgetOpacity)
+        setupOptions(savedInstanceState, component.preferences.widgetOpacity)
         showOptions(savedInstanceState?.getBoolean(STATE_OPTIONS) == true)
     }
 
-    private fun setupOptions(globalOpacity: Int) {
+    private fun defaultOpacityValue() = defaultOpacityForSelection(checkedIds.size, globalOpacity)
+
+    private fun setupOptions(savedInstanceState: Bundle?, globalOpacity: Int) {
+        this.globalOpacity = globalOpacity
         val options = widgetPreferences.getOptions(widgetId)
+        val hasSavedOptions = savedInstanceState?.containsKey(STATE_DEFAULT_OPACITY) == true
+        val useDefaultOpacity = if (hasSavedOptions) {
+            savedInstanceState!!.getBoolean(STATE_DEFAULT_OPACITY)
+        } else {
+            options.opacity < 0
+        }
+        val initialOpacity = when {
+            useDefaultOpacity -> defaultOpacityValue()
+            hasSavedOptions -> savedInstanceState!!.getInt(STATE_OPACITY, globalOpacity)
+            else -> options.opacity
+        }
+
         opacity = findViewById(R.id.widgetOpacity)
         defaultOpacity = findViewById(R.id.defaultOpacity)
         rounded = findViewById(R.id.rounded)
         pureBlack = findViewById(R.id.pureBlack)
         hideCompleted = findViewById(R.id.hideCompleted)
-        defaultOpacity.isChecked = options.opacity < 0
-        rounded.isChecked = options.rounded
-        pureBlack.isChecked = options.pureBlack
-        hideCompleted.isChecked = options.hideCompleted
-        opacity.progress = if (options.opacity < 0) globalOpacity else options.opacity
+        showSettings = findViewById(R.id.showSettings)
+
+        // Restore option draft state explicitly rather than relying on XML view restoration order.
+        for (control in listOf<View>(opacity, defaultOpacity, rounded, pureBlack, hideCompleted, showSettings)) {
+            control.isSaveEnabled = false
+        }
+
+        defaultOpacity.isChecked = useDefaultOpacity
+        rounded.isChecked = if (hasSavedOptions) savedInstanceState!!.getBoolean(STATE_ROUNDED) else options.rounded
+        pureBlack.isChecked = if (hasSavedOptions) savedInstanceState!!.getBoolean(STATE_PURE_BLACK) else options.pureBlack
+        hideCompleted.isChecked =
+            if (hasSavedOptions) savedInstanceState!!.getBoolean(STATE_HIDE_COMPLETED) else options.hideCompleted
+        showSettings.isChecked =
+            if (hasSavedOptions) savedInstanceState!!.getBoolean(STATE_SHOW_SETTINGS) else options.showSettings
+        opacity.progress = initialOpacity
         opacity.isEnabled = !defaultOpacity.isChecked
+
         defaultOpacity.setOnCheckedChangeListener { _, checked ->
             opacity.isEnabled = !checked
-            if (checked) opacity.progress = globalOpacity
+            if (checked) opacity.progress = defaultOpacityValue()
             updatePreview()
         }
-        for (box in listOf(rounded, pureBlack, hideCompleted)) {
+        for (box in listOf(rounded, pureBlack, hideCompleted, showSettings)) {
             box.setOnCheckedChangeListener { _, _ -> updatePreview() }
         }
         opacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -154,12 +182,19 @@ open class HabitPickerDialog : HabitsActivity() {
             if (show || sectionList.getAll().isEmpty()) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.pickerTitle).setText(if (show) R.string.settings else R.string.widget_pick_habits)
         findViewById<Button>(R.id.toggleOptions).setText(if (show) R.string.widget_pick_habits else R.string.settings)
-        if (show) updatePreview()
+        if (show) {
+            if (defaultOpacity.isChecked) opacity.progress = defaultOpacityValue()
+            updatePreview()
+        }
     }
 
     private fun updatePreview() {
         val percent = (opacity.progress * 100 + 127) / 255
-        findViewById<TextView>(R.id.opacityLabel).text = getString(R.string.widget_opacity_title) + " $percent%"
+        findViewById<TextView>(R.id.opacityLabel).text = getString(
+            R.string.widget_opacity_percent,
+            getString(R.string.widget_opacity_title),
+            percent
+        )
         val first = habitIds.asSequence().filter { it in checkedIds }.mapNotNull { habitList.getById(it) }
             .firstOrNull { !hideCompleted.isChecked || !it.isCompletedToday() }
         findViewById<TextView>(R.id.widgetPreview).apply {
@@ -178,6 +213,14 @@ open class HabitPickerDialog : HabitsActivity() {
         outState.putBoolean(STATE_OPTIONS, showingOptions)
         outState.putLongArray(STATE_CHECKED_IDS, checkedIds.toLongArray())
         outState.putBoolean(STATE_SELECTION_CHANGED, selectionChanged)
+        if (::opacity.isInitialized) {
+            outState.putBoolean(STATE_DEFAULT_OPACITY, defaultOpacity.isChecked)
+            outState.putInt(STATE_OPACITY, opacity.progress)
+            outState.putBoolean(STATE_ROUNDED, rounded.isChecked)
+            outState.putBoolean(STATE_PURE_BLACK, pureBlack.isChecked)
+            outState.putBoolean(STATE_HIDE_COMPLETED, hideCompleted.isChecked)
+            outState.putBoolean(STATE_SHOW_SETTINGS, showSettings.isChecked)
+        }
     }
 
     private fun isEligible(habit: Habit): Boolean =
@@ -205,7 +248,7 @@ open class HabitPickerDialog : HabitsActivity() {
 
         val sections = sectionList.getAll()
         findViewById<View>(R.id.sectionShortcuts).visibility =
-            if (sections.isEmpty()) View.GONE else View.VISIBLE
+            if (showingOptions || sections.isEmpty()) View.GONE else View.VISIBLE
         val shortcuts = findViewById<LinearLayout>(R.id.sectionShortcutButtons)
         shortcuts.removeAllViews()
         for (section in sections) {
@@ -242,6 +285,7 @@ open class HabitPickerDialog : HabitsActivity() {
         if (selectedIds.any { id -> habitList.getById(id)?.let { isEligible(it) } != true }) {
             selectionChanged = true
             refreshHabits()
+            showOptions(false)
             return
         }
         widgetPreferences.setOptions(
@@ -250,7 +294,8 @@ open class HabitPickerDialog : HabitsActivity() {
                 opacity = if (defaultOpacity.isChecked) -1 else opacity.progress,
                 rounded = rounded.isChecked,
                 pureBlack = pureBlack.isChecked,
-                hideCompleted = hideCompleted.isChecked
+                hideCompleted = hideCompleted.isChecked,
+                showSettings = showSettings.isChecked
             )
         )
         widgetPreferences.addWidget(widgetId, selectedIds.toLongArray())
@@ -268,5 +313,14 @@ open class HabitPickerDialog : HabitsActivity() {
         private const val STATE_OPTIONS = "showingOptions"
         private const val STATE_CHECKED_IDS = "checkedHabitIds"
         private const val STATE_SELECTION_CHANGED = "selectionChanged"
+        private const val STATE_DEFAULT_OPACITY = "defaultOpacity"
+        private const val STATE_OPACITY = "opacity"
+        private const val STATE_ROUNDED = "rounded"
+        private const val STATE_PURE_BLACK = "pureBlack"
+        private const val STATE_HIDE_COMPLETED = "hideCompleted"
+        private const val STATE_SHOW_SETTINGS = "showSettings"
+
+        internal fun defaultOpacityForSelection(selectedCount: Int, globalOpacity: Int): Int =
+            if (selectedCount > 1) 255 else globalOpacity
     }
 }

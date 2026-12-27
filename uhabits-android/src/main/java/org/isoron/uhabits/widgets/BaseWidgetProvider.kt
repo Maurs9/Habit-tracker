@@ -126,7 +126,7 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
                 context.getString(R.string.habit_not_found)
             )
         }
-        enableSettings(context, manager, widgetId, errorView, R.id.label)
+        enableSettings(context, manager, widgetId, errorView, R.id.widgetErrorRoot)
         manager.updateAppWidget(widgetId, errorView)
     }
 
@@ -137,15 +137,14 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         options: Bundle = manager.getAppWidgetOptions(widgetId)
     ) {
         try {
+            val widgetOptions = widgetPrefs.getOptions(widgetId)
             val visibleHabits = getHabitsFromWidgetId(widgetId)
-            if (visibleHabits.isEmpty() && widgetPrefs.getOptions(widgetId).hideCompleted) {
-                val done = RemoteViews(context.packageName, R.layout.widget_error)
-                done.setTextViewText(R.id.label, context.getString(R.string.no_habits_left_to_do) + " ⚙")
-                enableSettings(context, manager, widgetId, done, R.id.label)
-                manager.updateAppWidget(widgetId, done)
-                return
+            val widget = if (visibleHabits.isEmpty() && widgetOptions.hideCompleted) {
+                val stacked = widgetPrefs.getHabitIdsFromWidgetId(widgetId).size > 1
+                CompletedWidget(context, manager, widgetId, stacked)
+            } else {
+                buildWidget(context, widgetId, visibleHabits)
             }
-            val widget = buildWidget(context, widgetId, visibleHabits)
             widget.setDimensions(getDimensionsFromOptions(context, options))
             updateAppWidget(manager, widget)
         } catch (e: RuntimeException) {
@@ -162,6 +161,33 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        internal fun createSettingsIntent(
+            context: Context,
+            manager: AppWidgetManager,
+            id: Int
+        ): Intent? {
+            val picker = manager.getAppWidgetInfo(id)?.configure ?: return null
+            if (picker.packageName != context.packageName) return null
+            return Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+                .setComponent(picker)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+
+        internal fun createSettingsPendingIntent(
+            context: Context,
+            manager: AppWidgetManager,
+            id: Int
+        ): PendingIntent? {
+            val intent = createSettingsIntent(context, manager, id) ?: return null
+            return PendingIntent.getActivity(
+                context,
+                id,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
         private fun enableSettings(
             context: Context,
             manager: AppWidgetManager,
@@ -169,13 +195,9 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
             views: RemoteViews,
             target: Int = R.id.widgetSettings
         ) {
-            val picker = manager.getAppWidgetInfo(id)?.configure ?: return
-            if (picker.packageName != context.packageName) return
-            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
-                .setComponent(picker)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            val pendingIntent = createSettingsPendingIntent(context, manager, id) ?: return
             views.setViewVisibility(target, View.VISIBLE)
-            views.setOnClickPendingIntent(target, PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE))
+            views.setOnClickPendingIntent(target, pendingIntent)
         }
 
         fun updateAppWidget(
@@ -184,8 +206,12 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         ) {
             val landscape = widget.landscapeRemoteViews
             val portrait = widget.portraitRemoteViews
-            enableSettings(widget.context, manager, widget.id, landscape)
-            enableSettings(widget.context, manager, widget.id, portrait)
+            val showSettings = (widget.context.applicationContext as HabitsApplication)
+                .component.widgetPreferences.getOptions(widget.id).showSettings
+            if (showSettings) {
+                enableSettings(widget.context, manager, widget.id, landscape)
+                enableSettings(widget.context, manager, widget.id, portrait)
+            }
             val views = RemoteViews(landscape, portrait)
             manager.updateAppWidget(widget.id, views)
         }
