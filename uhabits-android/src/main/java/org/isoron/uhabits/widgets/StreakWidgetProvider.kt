@@ -22,6 +22,8 @@ import android.content.Context
 import org.isoron.uhabits.core.models.Habit
 
 class StreakWidgetProvider : BaseWidgetProvider() {
+    override fun isHabitEligible(habit: Habit): Boolean = !habit.isArchived && !habit.isNumerical
+
     override fun buildWidget(context: Context, id: Int, habits: List<Habit>): BaseWidget {
         return if (habits.size == 1) {
             StreakWidget(context, id, habits[0])

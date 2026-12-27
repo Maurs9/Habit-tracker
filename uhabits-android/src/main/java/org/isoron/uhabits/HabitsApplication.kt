@@ -101,7 +101,7 @@ class HabitsApplication : Application() {
             Executor { task ->
                 Thread(
                     {
-                        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                        Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT)
                         task.run()
                     },
                     "habit-initialization"

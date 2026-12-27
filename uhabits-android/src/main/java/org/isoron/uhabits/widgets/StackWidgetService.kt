@@ -24,6 +24,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
 import android.util.Log
+import android.view.ContextThemeWrapper
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import android.widget.RemoteViewsService.RemoteViewsFactory
@@ -41,7 +42,8 @@ import java.util.concurrent.TimeoutException
 
 class StackWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
-        return StackRemoteViewsFactory(this.applicationContext, intent)
+        val themedContext = ContextThemeWrapper(this.applicationContext, R.style.WidgetTheme)
+        return StackRemoteViewsFactory(themedContext, intent)
     }
 
     companion object {
@@ -103,9 +105,19 @@ internal class StackRemoteViewsFactory(private val context: Context, intent: Int
         }
         val prefs = app.component.preferences
         val habitList = app.component.habitList
-        val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId)
+        val manager = AppWidgetManager.getInstance(context)
+        val options = manager.getAppWidgetOptions(widgetId)
         if (Looper.myLooper() == null) Looper.prepare()
-        val habits = habitIds.map { habitList.getById(it) ?: throw HabitNotFoundException() }
+        val habits = try {
+            habitIds.map { habitList.getById(it) ?: throw HabitNotFoundException() }
+        } catch (e: HabitNotFoundException) {
+            Log.w("StackRemoteViewsFactory", "Habit missing for widget $widgetId", e)
+            return RemoteViews(context.packageName, R.layout.widget_error).apply {
+                setTextViewText(R.id.label, context.getString(R.string.habit_not_found))
+                BaseWidgetProvider.createSettingsPendingIntent(context, manager, widgetId)
+                    ?.let { setOnClickPendingIntent(R.id.widgetErrorRoot, it) }
+            }
+        }
         val h = habits[position]
         val widget = constructWidget(h, prefs)
         if (widget is CheckmarkWidget) widget.opensEntryEditor = habits.any { it.isNumerical }

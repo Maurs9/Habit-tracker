@@ -12,7 +12,8 @@ class CompletedWidget(
     context: Context,
     private val manager: AppWidgetManager,
     widgetId: Int,
-    stacked: Boolean = false
+    stacked: Boolean = false,
+    private val messageRes: Int = R.string.no_habits_left_to_do
 ) : BaseWidget(context, widgetId, stacked) {
     override val defaultHeight: Int = 125
     override val defaultWidth: Int = 125
@@ -24,7 +25,7 @@ class CompletedWidget(
         val view = widgetView as CompletedWidgetView
         view.setBackgroundAlpha(preferedBackgroundAlpha)
         if (preferedBackgroundAlpha >= 255) view.setShadowAlpha(0x4f)
-        val message = context.getString(R.string.no_habits_left_to_do)
+        val message = context.getString(messageRes)
         view.setMessage(message)
         view.contentDescription = "$message. ${context.getString(R.string.settings)}"
     }

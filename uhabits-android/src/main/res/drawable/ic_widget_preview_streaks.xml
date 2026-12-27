@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="72dp"
+    android:viewportWidth="120"
+    android:viewportHeight="72">
+    <!-- Best streaks horizontal bars preview -->
+    <path android:fillColor="#FFA726" android:pathData="M16,12 h88 v11 h-88 z" />
+    <path android:fillColor="#FB8C00" android:pathData="M28,31 h64 v11 h-64 z" />
+    <path android:fillColor="#EF6C00" android:pathData="M38,50 h44 v11 h-44 z" />
+</vector>

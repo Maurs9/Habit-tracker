@@ -41,6 +41,7 @@ import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitList
 import org.isoron.uhabits.core.models.SectionList
 import org.isoron.uhabits.core.preferences.WidgetPreferences
+import org.isoron.uhabits.utils.StyledResources
 import org.isoron.uhabits.widgets.WidgetUpdater
 
 class BooleanHabitPickerDialog : HabitPickerDialog() {
@@ -251,13 +252,18 @@ open class HabitPickerDialog : HabitsActivity() {
             if (showingOptions || sections.isEmpty()) View.GONE else View.VISIBLE
         val shortcuts = findViewById<LinearLayout>(R.id.sectionShortcutButtons)
         shortcuts.removeAllViews()
+        val res = StyledResources(this)
+        val shortcutColor = res.getColor(R.attr.contrast100)
+        val disabledShortcutColor = res.getColor(R.attr.contrast40)
         for (section in sections) {
+            val enabled = habits.any { it.sectionId == section.id }
             shortcuts.addView(
                 Button(this, null, android.R.attr.borderlessButtonStyle).apply {
                     text = section.name
                     isAllCaps = false
                     contentDescription = getString(R.string.widget_select_section, section.name)
-                    isEnabled = habits.any { it.sectionId == section.id }
+                    isEnabled = enabled
+                    setTextColor(if (enabled) shortcutColor else disabledShortcutColor)
                     setOnClickListener {
                         for (id in habitIds) {
                             val habit = habitList.getById(id) ?: continue
@@ -299,7 +305,7 @@ open class HabitPickerDialog : HabitsActivity() {
             )
         )
         widgetPreferences.addWidget(widgetId, selectedIds.toLongArray())
-        widgetUpdater.updateWidgets()
+        widgetUpdater.updateWidget(widgetId)
         setResult(
             RESULT_OK,
             Intent().apply {

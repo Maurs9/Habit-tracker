@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="72dp"
+    android:viewportWidth="120"
+    android:viewportHeight="72">
+    <!-- Score trend line preview -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M10,58 L32,46 L54,50 L76,28 L98,20 L112,14"
+        android:strokeWidth="3.5"
+        android:strokeColor="#42A5F5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:fillColor="#42A5F5" android:pathData="M32,42 a4,4 0 1,0 0,8 a4,4 0 1,0 0,-8 z M76,24 a4,4 0 1,0 0,8 a4,4 0 1,0 0,-8 z M112,10 a4,4 0 1,0 0,8 a4,4 0 1,0 0,-8 z" />
+</vector>
