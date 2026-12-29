@@ -8,7 +8,6 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
-import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.utils.DateUtils
 import java.text.DecimalFormat
