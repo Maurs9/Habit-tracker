@@ -85,6 +85,8 @@ class WidgetUpdater
             updateWidgets(modifiedHabitId, StreakWidgetProvider::class.java)
             updateWidgets(modifiedHabitId, FrequencyWidgetProvider::class.java)
             updateWidgets(modifiedHabitId, TargetWidgetProvider::class.java)
+            // Shows habits by section rather than by id, so every change concerns it.
+            updateWidgets(null, TodayWidgetProvider::class.java)
         }
     }
 

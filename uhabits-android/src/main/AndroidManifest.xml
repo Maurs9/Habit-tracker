@@ -147,6 +147,31 @@
                 android:resource="@xml/widget_checkmark_info" />
         </receiver>
 
+        <receiver
+            android:name=".widgets.TodayWidgetProvider"
+            android:exported="true"
+            android:label="@string/today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+
+        <activity
+            android:name=".widgets.activities.TodayWidgetClickActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/TodayClickTheme" />
+
+        <service
+            android:name=".widgets.TodayWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <service
             android:name=".widgets.StackWidgetService"
             android:exported="false"
