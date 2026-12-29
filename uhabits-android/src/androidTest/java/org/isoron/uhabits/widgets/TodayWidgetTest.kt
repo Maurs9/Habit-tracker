@@ -11,8 +11,10 @@ import org.isoron.uhabits.R
 import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.models.HabitType
+import org.isoron.uhabits.core.preferences.WidgetPreferences
 import org.isoron.uhabits.core.utils.DateUtils
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -57,6 +59,45 @@ class TodayWidgetTest : BaseAndroidTest() {
         val rows = (0 until factory.count).map { apply(factory.getViewAt(it)!!) }
         assertEquals(listOf("b", "a"), rows.map { it.text(R.id.todayRowName) })
         assertEquals(listOf("○", "✓"), rows.map { it.text(R.id.todayRowMark) })
+    }
+
+    @Test
+    fun hidingTheSettingsButtonAlsoHidesAShownOne() {
+        val view = apply(TodayWidgetProvider.buildViews(targetContext, 1))
+        view.findViewById<View>(R.id.widgetSettings).visibility = View.VISIBLE
+        appComponent.widgetPreferences.setOptions(1, WidgetPreferences.Options(showSettings = false))
+        // Launchers reapply an update onto the views they already have.
+        TodayWidgetProvider.buildViews(targetContext, 1).reapply(targetContext, view)
+        assertEquals(View.GONE, view.findViewById<View>(R.id.widgetSettings).visibility)
+    }
+
+    @Test
+    fun skippedDaysDoNotLookChecked() {
+        clear()
+        val skipped = habit("a")
+        skipped.originalEntries.add(Entry(DateUtils.getTodayWithOffset(), Entry.SKIP))
+        skipped.recompute()
+        val factory = TodayWidgetFactory(targetContext, 1).apply { onDataSetChanged() }
+        assertEquals("»", apply(factory.getViewAt(0)!!).text(R.id.todayRowMark))
+    }
+
+    @Test
+    fun longValueLeavesRoomForTheName() {
+        clear()
+        habit("Steps", numerical = true).apply {
+            targetValue = 100000.0
+            unit = "steps walked outside"
+        }
+        val factory = TodayWidgetFactory(targetContext, 1).apply { onDataSetChanged() }
+        val row = apply(factory.getViewAt(0)!!)
+        val width = 180 // the narrowest widget, without its padding
+        row.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        row.layout(0, 0, width, row.measuredHeight)
+        val name = row.findViewById<View>(R.id.todayRowName)
+        assertTrue("name is ${name.width}px wide", name.width >= 60)
     }
 
     @Test

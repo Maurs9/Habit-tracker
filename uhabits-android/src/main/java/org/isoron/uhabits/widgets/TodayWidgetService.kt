@@ -4,10 +4,13 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.isoron.uhabits.HabitsApplication
 import org.isoron.uhabits.R
+import org.isoron.uhabits.activities.common.views.chartEntry
+import org.isoron.uhabits.core.models.Entry
 import org.isoron.uhabits.core.models.Habit
 import org.isoron.uhabits.core.utils.DateUtils
 import java.text.DecimalFormat
@@ -52,16 +55,33 @@ class TodayWidgetFactory(
 
     override fun getViewAt(position: Int): RemoteViews? {
         val habit = rows.getOrNull(position) ?: return null
-        val done = habit.isCompletedToday()
+        val today = habit.computedEntries.get(DateUtils.getTodayWithOffset())
+        val entry = today.value
         val value = valueText(habit)
-        val mark = if (done) "✓" else "○"
+        // A skipped or automatically satisfied day must not look like a manual check, or
+        // tapping the row would seem to do nothing.
+        val mark = when {
+            entry == Entry.SKIP -> "»"
+            habit.isCompletedToday() -> "✓"
+            else -> "○"
+        }
+        val automatic = !habit.isNumerical && entry == Entry.YES_AUTO
+        val markColor = context.getColor(if (automatic) R.color.white_aa else R.color.white)
         return RemoteViews(context.packageName, R.layout.widget_today_row).apply {
             setTextViewText(R.id.todayRowMark, mark)
+            setTextColor(R.id.todayRowMark, markColor)
             setTextViewText(R.id.todayRowName, habit.name)
             setTextViewText(R.id.todayRowValue, value)
+            // Without a value the name gets the whole row.
+            setViewVisibility(
+                R.id.todayRowValue,
+                if (value.isEmpty()) View.GONE else View.VISIBLE
+            )
             setContentDescription(
                 R.id.todayRow,
-                listOf(habit.name, value, mark).filter { it.isNotEmpty() }.joinToString(", ")
+                listOf(habit.name, value, context.chartEntry(today, habit.isNumerical, habit.unit))
+                    .filter { it.isNotEmpty() }
+                    .joinToString(", ")
             )
             setOnClickFillInIntent(R.id.todayRow, TodayClick.fillIn(habit))
         }

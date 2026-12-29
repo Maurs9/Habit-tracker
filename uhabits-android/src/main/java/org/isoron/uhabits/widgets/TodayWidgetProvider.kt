@@ -125,10 +125,12 @@ class TodayWidgetProvider : AppWidgetProvider() {
             } else {
                 null
             }
-            if (settings != null) {
-                views.setViewVisibility(R.id.widgetSettings, View.VISIBLE)
-                views.setOnClickPendingIntent(R.id.widgetSettings, settings)
-            }
+            // Set both ways: an update is applied onto the views already on screen.
+            views.setViewVisibility(
+                R.id.widgetSettings,
+                if (settings != null) View.VISIBLE else View.GONE
+            )
+            if (settings != null) views.setOnClickPendingIntent(R.id.widgetSettings, settings)
             return views
         }
 
