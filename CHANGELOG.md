@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Keep the settings button on home screen graph widgets from covering the habit name.
+
 ## [2.7.2] -- 2026-12-27
 
 ### Added
