@@ -69,8 +69,20 @@ class WidgetPreferences @Inject constructor(private val storage: Preferences.Sto
         storage.putBoolean("widget-$id-settings", options.showSettings)
     }
 
+    /** Section shown by a "Today" widget; null means all sections. */
+    fun getSectionId(widgetId: Int): Long? =
+        storage.getLong("widget-$widgetId-section", -1).takeIf { it >= 0 }
+
+    fun setSectionId(widgetId: Int, sectionId: Long?) {
+        if (sectionId == null) {
+            storage.remove("widget-$widgetId-section")
+        } else {
+            storage.putLong("widget-$widgetId-section", sectionId)
+        }
+    }
+
     fun removeWidget(id: Int) {
-        for (suffix in listOf("opacity", "rounded", "black", "hide", "settings")) {
+        for (suffix in listOf("opacity", "rounded", "black", "hide", "settings", "section")) {
             storage.remove("widget-$id-$suffix")
         }
         val habitIdKey = getHabitIdKey(id)
