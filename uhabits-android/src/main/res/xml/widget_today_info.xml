@@ -13,4 +13,6 @@
     android:resizeMode="vertical|horizontal"
     android:updatePeriodMillis="3600000"
     android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:configure="org.isoron.uhabits.widgets.activities.TodayWidgetConfigActivity"
     tools:targetApi="s" />

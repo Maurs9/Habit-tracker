@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- A "Today" home screen widget: a resizable list of habits with the day's progress, checkable in place, optionally limited to one section.
+
 ## [2.7.2] -- 2026-12-27
 
 ### Added
