@@ -48,7 +48,7 @@ abstract class HabitWidgetView : FrameLayout {
     protected val cardColor: Int
         get() = if (pureBlack) Color.BLACK else res!!.getColor(R.attr.cardBgColor)
 
-    fun applyOptions(options: WidgetPreferences.Options) {
+    open fun applyOptions(options: WidgetPreferences.Options) {
         rounded = options.rounded
         pureBlack = options.pureBlack
         rebuildBackground()
