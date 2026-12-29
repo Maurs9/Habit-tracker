@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A "Today" home screen widget: a resizable list of habits with the day's progress, checkable in place, optionally limited to one section.
+
 ### Fixed
 
 - Keep the settings button on home screen graph widgets from covering the habit name.

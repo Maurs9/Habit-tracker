@@ -41,6 +41,19 @@ class PreferencesTest : BaseUnitTest() {
     private lateinit var storage: PropertiesStorage
 
     @Test
+    fun todayWidgetSectionRoundTripsAndIsRemoved() {
+        val widgets = WidgetPreferences(storage)
+        assertNull(widgets.getSectionId(7))
+        widgets.setSectionId(7, 3L)
+        assertThat(WidgetPreferences(storage).getSectionId(7), equalTo(3L))
+        widgets.setSectionId(7, null)
+        assertNull(widgets.getSectionId(7))
+        widgets.setSectionId(7, 3L)
+        widgets.removeWidget(7)
+        assertNull(widgets.getSectionId(7))
+    }
+
+    @Test
     fun widgetOptionsAreIndependentAndRemovedWithTheirWidget() {
         val widgets = WidgetPreferences(storage)
         val custom = WidgetPreferences.Options(

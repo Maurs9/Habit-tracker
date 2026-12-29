@@ -176,6 +176,13 @@
         <item name="widgetShadowAlpha">0</item>
     </style>
 
+    <style name="TodayClickTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
     <style name="DialogButtonStyle" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
         <item name="android:textSize">@dimen/regularTextSize</item>
         <item name="android:textColor">@color/grey_100</item>

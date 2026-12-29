@@ -11,4 +11,7 @@
     <string name="widget_desc_streaks">Vezi cele mai lungi serii</string>
     <string name="widget_desc_frequency">Vezi zilele în care completezi cel mai des</string>
     <string name="widget_desc_target">Urmărește progresul către țintele numerice</string>
+    <string name="widget_desc_today">Toate obiceiurile de azi, gata de bifat</string>
+    <string name="widget_all_sections">Toate secțiunile</string>
+    <string name="widget_section">Secțiune</string>
 </resources>
